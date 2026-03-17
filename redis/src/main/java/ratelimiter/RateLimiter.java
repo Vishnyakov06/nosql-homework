@@ -4,6 +4,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.time.Instant;
+import java.util.UUID;
+
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 
@@ -22,7 +24,14 @@ public class RateLimiter {
   }
 
   public boolean pass() {
-    // TODO: Implementation
+    long now = System.currentTimeMillis();
+    long windowStart = now - timeWindowSeconds*1000;
+    redis.zremrangeByScore(label,0,windowStart);
+    if(redis.zcard(label) < maxRequestCount){
+      redis.zadd(label,now, UUID.randomUUID().toString());
+      redis.expire(label,timeWindowSeconds+1);
+      return true;
+    }
     return false;
   }
 
